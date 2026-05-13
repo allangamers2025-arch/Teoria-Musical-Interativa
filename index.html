@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mestre das Escalas | Teoria Musical</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -220,6 +221,28 @@
     let userScale = [];
     let activeSlotIndex = 1;
 
+    // Inicializando Sintetizadores para os sons
+    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+    const clickSynth = new Tone.MembraneSynth().toDestination();
+
+    function playClick() {
+        clickSynth.triggerAttackRelease("C4", "8n", undefined, 0.5);
+    }
+
+    function playSuccess() {
+        const now = Tone.now();
+        synth.triggerAttackRelease("C4", "8n", now);
+        synth.triggerAttackRelease("E4", "8n", now + 0.1);
+        synth.triggerAttackRelease("G4", "8n", now + 0.2);
+        synth.triggerAttackRelease("C5", "4n", now + 0.3);
+    }
+
+    function playError() {
+        const now = Tone.now();
+        synth.triggerAttackRelease("G2", "8n", now);
+        synth.triggerAttackRelease("F#2", "4n", now + 0.1);
+    }
+
     function toggleHint() {
         document.getElementById('hint-panel').classList.toggle('hidden');
     }
@@ -230,7 +253,10 @@
             const btn = document.createElement('button');
             btn.className = 'note-btn h-12 flex items-center justify-center bg-white border border-slate-100 rounded-xl font-bold text-slate-700 hover:border-indigo-300';
             btn.innerText = note;
-            btn.onclick = () => selectTonic(note);
+            btn.onclick = async () => {
+                await Tone.start(); // Necessário para navegadores permitirem áudio
+                selectTonic(note);
+            };
             tonicContainer.appendChild(btn);
         });
 
@@ -282,6 +308,7 @@
     function addNote(note) {
         if (activeSlotIndex < 8) {
             userScale[activeSlotIndex] = note;
+            playClick(); // Som ao adicionar nota
             if (activeSlotIndex < 7) activeSlotIndex++;
             renderSlots();
         }
@@ -293,12 +320,14 @@
         const content = document.getElementById('result-content');
 
         if (isCorrect) {
+            playSuccess(); // Som de vitória
             content.innerHTML = `
                 <div class="text-green-500 mb-4 text-5xl">✓</div>
                 <h2 class="text-2xl font-bold mb-2">Perfeito!</h2>
                 <p class="text-slate-500">Você domina a escala de ${currentTonic} Maior.</p>
             `;
         } else {
+            playError(); // Som de erro
             content.innerHTML = `
                 <div class="text-amber-500 mb-4 text-5xl">!</div>
                 <h2 class="text-2xl font-bold mb-2">Quase lá...</h2>
