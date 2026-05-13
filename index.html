@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mestre das Escalas | Teoria Musical</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-primary: #6366f1;
+            --brand-secondary: #a855f7;
+        }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, #f8fafc, #eff6ff);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .note-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .note-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        }
+        .note-btn:active {
+            transform: scale(0.95);
+        }
+        .slot-active {
+            border-color: var(--brand-primary);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .arc-st {
+            border-top: 2px solid #cbd5e1;
+            border-radius: 50% 50% 0 0;
+            height: 20px;
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            width: 100%;
+            pointer-events: none;
+        }
+        .arc-t {
+            border-top: 3px solid #6366f1;
+            border-radius: 50% 50% 0 0;
+            height: 40px;
+            position: absolute;
+            top: -55px;
+            left: 50%;
+            width: 200%;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-900 pb-12">
+
+<div class="max-w-4xl mx-auto p-4 md:p-8">
+    <header class="text-center mb-12 animate-fade-in">
+        <div class="inline-block px-4 py-1.5 mb-4 rounded-full bg-indigo-50 text-indigo-600 text-xs font-bold tracking-widest uppercase">
+            Teoria Musical Interativa
+        </div>
+        <h1 class="text-5xl font-extrabold mb-4 tracking-tight">
+            Mestre das <span class="gradient-text">Escalas</span>
+        </h1>
+    </header>
+
+    <div id="setup-section" class="glass p-8 rounded-3xl shadow-xl border border-white/50 animate-fade-in">
+        <h2 class="text-xl font-bold mb-6 flex items-center gap-3">
+            <span class="bg-indigo-600 text-white w-8 h-8 rounded-xl flex items-center justify-center text-sm shadow-lg">1</span>
+            Escolha a nota fundamental
+        </h2>
+        <div id="tonic-selection" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 gap-3"></div>
+    </div>
+
+    <div id="game-section" class="hidden space-y-6">
+        <div class="glass p-8 rounded-3xl shadow-2xl border border-white/60">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Escala de <span id="current-tonic-display" class="text-indigo-600">?</span> Maior</h2>
+                    <p class="text-sm text-slate-400">Arraste a teoria para a prática</p>
+                </div>
+                <button onclick="resetGame()" class="px-4 py-2 text-sm font-semibold text-slate-400 hover:text-red-500 bg-slate-50 rounded-xl transition-colors">
+                    Mudar Tônica
+                </button>
+            </div>
+
+            <div class="mb-8">
+                <button onclick="toggleHint()" class="flex items-center gap-2 text-indigo-600 font-bold text-sm bg-indigo-50 px-4 py-2 rounded-xl hover:bg-indigo-100 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9.663 17h4.674M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                    Dica: Ver Mapa de Notas (Baseado na sua Foto)
+                </button>
+                
+                <div id="hint-panel" class="hidden mt-6 p-8 bg-white rounded-3xl border-2 border-indigo-100 animate-fade-in shadow-inner overflow-x-auto">
+                    <div class="min-w-[1000px] pt-24 pb-8 relative">
+                        <!-- Container das notas -->
+                        <div class="flex justify-between relative px-10">
+                            <script>
+                                const chromatic = [
+                                    { s: 'C', b: 'C', n: 'Dó' }, { s: 'C#', b: 'Db', n: 'Réb' },
+                                    { s: 'D', b: 'D', n: 'Ré' }, { s: 'D#', b: 'Eb', n: 'Mib' },
+                                    { s: 'E', b: 'E', n: 'Mi' }, { s: 'F', b: 'F', n: 'Fá' },
+                                    { s: 'F#', b: 'Gb', n: 'Solb' }, { s: 'G', b: 'G', n: 'Sol' },
+                                    { s: 'G#', b: 'Ab', n: 'Láb' }, { s: 'A', b: 'A', n: 'Lá' },
+                                    { s: 'A#', b: 'Bb', n: 'Sib' }, { s: 'B', b: 'B', n: 'Si' },
+                                    { s: 'C', b: 'C', n: 'Dó' }
+                                ];
+
+                                document.write(chromatic.map((note, i) => {
+                                    // Arco de Semitom (Igual a foto)
+                                    const stArc = (i < chromatic.length - 1) ? `
+                                        <div class="arc-st">
+                                            <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[9px] font-bold text-slate-400">S.T.</span>
+                                        </div>
+                                    ` : '';
+
+                                    // Arco de Tom (O intervalo que você pediu)
+                                    const tArc = (i < chromatic.length - 2) ? `
+                                        <div class="arc-t">
+                                            <span class="absolute -top-7 left-1/2 -translate-x-1/2 text-[10px] font-black text-indigo-600 bg-white px-1">TOM</span>
+                                        </div>
+                                    ` : '';
+
+                                    return `
+                                        <div class="relative flex flex-col items-center group w-12">
+                                            ${stArc}
+                                            ${tArc}
+                                            <div class="w-12 h-16 bg-slate-50 border-2 border-slate-200 rounded-xl flex flex-col items-center justify-center shadow-sm group-hover:border-indigo-400 group-hover:bg-white transition-all z-10">
+                                                <span class="text-xs font-bold text-indigo-600">${note.s}</span>
+                                                <div class="h-[1px] w-4 bg-slate-200 my-1"></div>
+                                                <span class="text-xs font-bold text-slate-400">${note.b}</span>
+                                            </div>
+                                            <span class="text-[9px] mt-2 font-bold text-slate-400 uppercase tracking-tighter">${note.n}</span>
+                                        </div>
+                                    `;
+                                }).join(''));
+                            </script>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase mb-2">A Regra da Foto</p>
+                            <p class="text-xs text-slate-600">Cada arco cinza (**S.T.**) liga uma nota à próxima. É a menor distância.</p>
+                        </div>
+                        <div class="p-4 bg-indigo-50 rounded-2xl border border-indigo-200">
+                            <p class="text-[10px] font-bold text-indigo-500 uppercase mb-2">O Intervalo de Tom</p>
+                            <p class="text-xs text-indigo-700">O arco azul (**TOM**) pula uma nota. Ele equivale a **dois S.T.** juntos!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-100 h-2 rounded-full mb-8 overflow-hidden">
+                <div id="progress-bar" class="h-full bg-indigo-600 transition-all duration-500 w-0"></div>
+            </div>
+
+            <div id="scale-slots" class="grid grid-cols-4 md:grid-cols-8 gap-3 mb-12"></div>
+
+            <div class="bg-slate-50/50 p-6 rounded-3xl border border-slate-100">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6 text-center">Selecione a próxima nota</p>
+                <div id="note-picker" class="flex flex-wrap justify-center gap-2"></div>
+            </div>
+        </div>
+
+        <div class="flex justify-center pt-4">
+            <button id="check-btn" onclick="checkScale()" class="bg-slate-900 hover:bg-indigo-600 text-white font-bold py-5 px-16 rounded-2xl shadow-xl transition-all disabled:opacity-20">
+                Verificar Escala
+            </button>
+        </div>
+    </div>
+
+    <div id="result-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-white p-10 rounded-[2.5rem] max-w-md w-full shadow-2xl text-center">
+            <div id="result-content"></div>
+            <button onclick="closeModal()" class="mt-8 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition-all">
+                Tentar Outra
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SCALES = {
+        'C': ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
+        'G': ['G', 'A', 'B', 'C', 'D', 'E', 'F#', 'G'],
+        'D': ['D', 'E', 'F#', 'G', 'A', 'B', 'C#', 'D'],
+        'A': ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#', 'A'],
+        'E': ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#', 'E'],
+        'B': ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#', 'B'],
+        'F#': ['F#', 'G#', 'A#', 'B', 'C#', 'D#', 'E#', 'F#'],
+        'C#': ['C#', 'D#', 'E#', 'F#', 'G#', 'A#', 'B#', 'C#'],
+        'F': ['F', 'G', 'A', 'Bb', 'C', 'D', 'E', 'F'],
+        'Bb': ['Bb', 'C', 'D', 'Eb', 'F', 'G', 'A', 'Bb'],
+        'Eb': ['Eb', 'F', 'G', 'Ab', 'Bb', 'C', 'D', 'Eb'],
+        'Ab': ['Ab', 'Bb', 'C', 'Db', 'Eb', 'F', 'G', 'Ab'],
+        'Db': ['Db', 'Eb', 'F', 'Gb', 'Ab', 'Bb', 'C', 'Db'],
+        'Gb': ['Gb', 'Ab', 'Bb', 'Cb', 'Db', 'Eb', 'F', 'Gb']
+    };
+
+    let currentTonic = '';
+    let userScale = [];
+    let activeSlotIndex = 1;
+
+    function toggleHint() {
+        document.getElementById('hint-panel').classList.toggle('hidden');
+    }
+
+    function init() {
+        const tonicContainer = document.getElementById('tonic-selection');
+        Object.keys(SCALES).forEach(note => {
+            const btn = document.createElement('button');
+            btn.className = 'note-btn h-12 flex items-center justify-center bg-white border border-slate-100 rounded-xl font-bold text-slate-700 hover:border-indigo-300';
+            btn.innerText = note;
+            btn.onclick = () => selectTonic(note);
+            tonicContainer.appendChild(btn);
+        });
+
+        const pickerContainer = document.getElementById('note-picker');
+        ['C','C#','Db','D','D#','Eb','E','E#','F','F#','Gb','G','G#','Ab','A','A#','Bb','B','B#','Cb','Fb'].sort().forEach(note => {
+            const btn = document.createElement('button');
+            btn.className = 'note-btn min-w-[50px] px-3 h-10 bg-white border border-slate-200 rounded-lg font-bold text-sm text-slate-600 hover:border-indigo-500';
+            btn.innerText = note;
+            btn.onclick = () => addNote(note);
+            pickerContainer.appendChild(btn);
+        });
+    }
+
+    function selectTonic(note) {
+        currentTonic = note;
+        userScale = [note, '', '', '', '', '', '', ''];
+        activeSlotIndex = 1;
+        document.getElementById('current-tonic-display').innerText = note;
+        document.getElementById('setup-section').classList.add('hidden');
+        document.getElementById('game-section').classList.remove('hidden');
+        renderSlots();
+    }
+
+    function renderSlots() {
+        const container = document.getElementById('scale-slots');
+        container.innerHTML = '';
+        let filledCount = 0;
+
+        userScale.forEach((note, index) => {
+            if(note !== '') filledCount++;
+            const slot = document.createElement('div');
+            const isActive = index === activeSlotIndex;
+            slot.className = `h-20 flex flex-col items-center justify-center rounded-2xl border-2 transition-all cursor-pointer relative
+                ${isActive ? 'slot-active' : 'bg-white/50 border-slate-100'}
+                ${index === 0 ? 'bg-indigo-50 border-indigo-200 text-indigo-700 font-bold' : ''}`;
+            
+            slot.onclick = () => { if(index > 0) { activeSlotIndex = index; renderSlots(); } };
+            slot.innerHTML = `
+                <span class="absolute top-2 left-3 text-[8px] uppercase text-slate-400 font-black">${index + 1}º</span>
+                <span class="text-xl font-extrabold ${note ? 'text-slate-800' : 'text-slate-200'}">${note || '?'}</span>
+            `;
+            container.appendChild(slot);
+        });
+
+        document.getElementById('progress-bar').style.width = `${(filledCount / 8) * 100}%`;
+        document.getElementById('check-btn').disabled = userScale.includes('');
+    }
+
+    function addNote(note) {
+        if (activeSlotIndex < 8) {
+            userScale[activeSlotIndex] = note;
+            if (activeSlotIndex < 7) activeSlotIndex++;
+            renderSlots();
+        }
+    }
+
+    function checkScale() {
+        const correct = SCALES[currentTonic];
+        const isCorrect = userScale.every((n, i) => n === correct[i]);
+        const content = document.getElementById('result-content');
+
+        if (isCorrect) {
+            content.innerHTML = `
+                <div class="text-green-500 mb-4 text-5xl">✓</div>
+                <h2 class="text-2xl font-bold mb-2">Perfeito!</h2>
+                <p class="text-slate-500">Você domina a escala de ${currentTonic} Maior.</p>
+            `;
+        } else {
+            content.innerHTML = `
+                <div class="text-amber-500 mb-4 text-5xl">!</div>
+                <h2 class="text-2xl font-bold mb-2">Quase lá...</h2>
+                <p class="text-sm text-slate-500 mb-4">Confira a diferença:</p>
+                <div class="text-left bg-slate-50 p-4 rounded-xl text-xs space-y-2">
+                    <p><b>Sua:</b> ${userScale.join(' ')}</p>
+                    <p class="text-indigo-600 font-bold"><b>Correta:</b> ${correct.join(' ')}</p>
+                </div>
+            `;
+        }
+        document.getElementById('result-modal').classList.remove('hidden');
+    }
+
+    function resetGame() {
+        document.getElementById('setup-section').classList.remove('hidden');
+        document.getElementById('game-section').classList.add('hidden');
+        closeModal();
+    }
+
+    function closeModal() { document.getElementById('result-modal').classList.add('hidden'); }
+
+    window.onload = init;
+</script>
+</body>
+</html>
